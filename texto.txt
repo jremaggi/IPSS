@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Evaluación Urológica Digital</title>
+    <style>
+        :root {
+            --primary-color: #1a56db;
+            --primary-light: #eef2ff;
+            --secondary-color: #0d9488;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --bg-body: #f8fafc;
+            --bg-card: #ffffff;
+            --border-color: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+        }
+
+        /* Soporte nativo para modo oscuro automático del sistema */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-body: #0f172a;
+                --bg-card: #1e293b;
+                --text-main: #f8fafc;
+                --text-muted: #94a3b8;
+                --border-color: #334155;
+                --primary-light: #1e1b4b;
+            }
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background-color: var(--bg-body); color: var(--text-main); padding: 16px; padding-bottom: 80px; -webkit-tap-highlight-color: transparent; }
+        
+        .container { max-width: 600px; margin: 0 auto; }
+        
+        header { text-align: center; margin-bottom: 24px; padding: 12px 0; }
+        header h1 { font-size: 20px; font-weight: 700; color: var(--primary-color); margin-bottom: 4px; }
+        header p { font-size: 13px; color: var(--text-muted); }
+
+        .card { background: var(--bg-card); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .card-title { font-size: 16px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; color: var(--primary-color); }
+        
+        /* Inputs del paciente */
+        .patient-info-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+        .form-group { display: flex; flex-direction: column; margin-bottom: 12px; }
+        .form-group label { font-size: 12px; font-weight: 500; margin-bottom: 4px; color: var(--text-muted); }
+        .form-group input { padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-body); color: var(--text-main); font-size: 14px; outline: none; transition: border 0.2s; }
+        .form-group input:focus { border-color: var(--primary-color); }
+
+        /* Preguntas IPSS en formato Mobile-First (Cards Táctiles) */
+        .question-block { margin-bottom: 20px; border-bottom: 1px dashed var(--border-color); padding-bottom: 16px; }
+        .question-block:last-child { border: none; padding-bottom: 0; }
+        .question-text { font-size: 14px; font-weight: 500; margin-bottom: 10px; line-height: 1.4; }
+        .question-text span { font-weight: 400; color: var(--text-muted); display: block; font-size: 12px; margin-top: 2px;}
+        
+        .options-scroller { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+        .option-btn { flex: 0 0 calc(33.33% - 6px); scroll-snap-align: start; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 8px; padding: 10px 6px; text-align: center; font-size: 11px; font-weight: 500; color: var(--text-main); cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 54px; }
+        .option-btn .num { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+        .option-btn.selected { background: var(--primary-color); border-color: var(--primary-color); color: #ffffff; }
+
+        /* Calidad de Vida específico */
+        .qol-scroller .option-btn { flex: 0 0 calc(25% - 6px); min-height: 65px; }
+        .qol-scroller .option-btn.selected { background: var(--secondary-color); border-color: var(--secondary-color); color: #ffffff; }
+
+        /* Dashboard de Resultados Flotante / Elegante */
+        .results-box { background: var(--primary-light); border-left: 5px solid var(--primary-color); padding: 16px; border-radius: 8px; margin-top: 15px; }
+        @media (prefers-color-scheme: dark) { .results-box { border-left-color: #3b82f6; } }
+        .score-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; font-weight: 500; }
+        .score-total { font-size: 18px; font-weight: 700; color: var(--primary-color); border-top: 1px solid var(--border-color); padding-top: 6px; margin-top: 6px; display: flex; justify-content: space-between; }
+        .interpretation-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; margin-top: 8px; text-transform: uppercase; }
+        .badge-leve { background: #bbf7d0; color: #166534; }
+        .badge-moderada { background: #fef08a; color: #854d0e; }
+        .badge-grave { background: #fecaca; color: #991b1b; }
+        .specialist-note { font-size: 12px; color: var(--text-muted); margin-top: 12px; line-height: 1.4; font-style: italic; border-top: 1px solid var(--border-color); padding-top: 10px; }
+
+        /* Estilos Diario Miccional */
+        .day-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+        .tab-btn { flex: 1; padding: 10px; background: var(--bg-body); border: 1px solid var(--border-color); border-radius: 8px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-muted); }
+        .tab-btn.active { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+        
+        .diary-entry { border: 1px solid var(--border-color); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: var(--bg-body); position: relative; }
+        .diary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+        .diary-entry-header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border-color); padding-bottom: 4px; }
+        .delete-btn { color: #ef4444; background: none; border: none; font-size: 12px; font-weight: 600; cursor: pointer; }
+        
+        .add-entry-btn { width: 100%; padding: 12px; background: var(--secondary-color); color: white; border: none; border-radius: 8px; font-weight: 600; font-size: 14px; margin-top: 8px; cursor: pointer; box-shadow: var(--shadow); }
+
+        /* Barra de Navegación Inferior Estilo iOS/Android */
+        .nav-bar { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: var(--bg-card); border-top: 1px solid var(--border-color); display: flex; justify-content: space-around; align-items: center; z-index: 100; box-shadow: 0 -4px 10px rgba(0,0,0,0.05); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted); text-decoration: none; font-size: 11px; font-weight: 500; width: 33.33%; height: 100%; cursor: pointer; }
+        .nav-item.active { color: var(--primary-color); font-weight: 600; }
+        .nav-item svg { width: 22px; height: 22px; margin-bottom: 2px; }
+
+        .page { display: none; }
+        .page.active { display: block; }
+        
+        .reference-text { font-size: 12px; line-height: 1.4; color: var(--text-muted); margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div id="page-ipss" class="page active">
+            <header>
+                <h1>Cartilla de Evaluación Urológica</h1>
+                <p>IPSS & Diario Miccional Digital</p>
+            </header>
+
+            <div class="card">
+                <div class="card-title">Identificación del Paciente</div>
+                <div class="form-group">
+                    <label>Nombre Completo</label>
+                    <input type="text" placeholder="Ej. Juan Pérez">
+                </div>
+                <div class="patient-info-grid">
+                    <div class="form-group">
+                        <label>ID / Expediente</label>
+                        <input type="text" placeholder="Número">
+                    </div>
+                    <div class="form-group">
+                        <label>Edad</label>
+                        <input type="number" placeholder="Años">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">A. Síntomas de Vaciado (Obstructivos)</div>
+                <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px;">Durante el último mes, deslice y seleccione la frecuencia táctil:</p>
+                
+                <div class="question-block" data-category="vaciado">
+                    <div class="question-text">1. Vaciado Incompleto <span>Sensación de no vaciar la vejiga completamente al terminar.</span></div>
+                    <div class="options-scroller">
+                        <div class="option-btn" data-value="0"><span class="num">0</span>Ninguna</div>
+                        <div class="option-btn" data-value="1"><span class="num">1</span>&lt; 1 de 5</div>
+                        <div class="option-btn" data-value="2"><span class="num">2</span>&lt; Mitad</div>
+                        <div class="option-btn" data-value="3"><span class="num">3</span>~ Mitad</div>
+                        <div class="option-btn" data-value="4"><span class="num">4</span>&gt; Mitad</div>
+                        <div class="option-btn" data-value="5"><span class="num">5</span>Casi siempre</div>
+                    </div>
+                </div>
+                <div class="question-block" data-category="vaciado">
+                    <div class="question-text">2. Intermitencia <span>Notar que el chorro paraba y comenzaba de nuevo varias veces.</span></div>
+                    <div class="options-scroller">
+                        <div class="option-btn" data-value="0"><span class="num">0</span>Ninguna</div>
+                        <div class="option-btn" data-value="1"><span class="num">1</span>&lt; 1 de 5</div>
+                        <div class="option-btn" data-value="2"><span class="num">2</span>&lt; Mitad</div>
+                        <div class="option-btn" data-value="3"><span class="num">3</span>~ Mitad</div>
+                        <div class="option-btn" data-value="4"><span class="num">4</span>&gt; Mitad</div>
+                        <div class="option-btn" data-value="5"><span class="num">5</span>Casi siempre</div>
+                    </div>
+                </div>
+                <div class="question-block" data-category="vaciado">
+                    <div class="question-text">3. Chorro Débil <span>Observar que el chorro de orina es poco fuerte u obstructivo.</span></div>
+                    <div class="options-scroller">
+                        <div class="option-btn" data-value="0"><span class="num">0</span>Ninguna</div>
+                        <div class="option-btn" data-value="1"><span class="num">1</span>&lt; 1 de 5</div>
+                        <div class="option-btn" data-value="2"><span class="num">2</span>&lt; Mitad</div>
+                        <div class="option-btn" data-value="3"><span class="num">3</span>~ Mitad</div>
+                        <div class="option-btn" data-value="4"><span class="num">4</span>&gt; Mitad</div>
+                        <div class="option-btn" data-value="5"><span class="num">5</span>Casi siempre</div>
+                    </div>
+                </div>
+                <div class="question-block" data-category="vaciado">
+                    <div class="question-text">4. Esfuerzo <span>Tener que apretar o hacer fuerza para comenzar a orinar.</span></div>
+                    <div class="options-scroller">
+                        <div class="option-btn" data-value="0"><span class="num">0</span>Ninguna</div>
+                        <div class="option-btn" data-value="1"><span class="num">1</span>&lt; 1 de 5</div>
+                        <div class="option-btn" data-value="2"><span class="num">2</span>&lt; Mitad</div>
+                        <div class="option-btn" data-value="3"><span class="num">3</span>~ Mitad</div>
+                        <div class="option-btn" data-value="4"><span class="num">4</span>&gt; Mitad</div>
+                        <div class="option-btn" data-value="5"><span class="num">5</span>Casi siempre</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">B. Síntomas de Llenado (Almacenamiento)</div>
+                <div class="question-block" data-category="llenado">
+                    <div class="question-text">5. Frecuencia <span>Tener que volver a orinar en menos de dos horas tras haber orinado.</span></div>
+                    <div class="options-scroller">
+                        <div class="option-btn" data-value="0"><span class="num">0</span>Ninguna</div>
+                        <div class="option-btn" data-value="1"><span class="num">1</span>&lt; 1 de 5</div>
+                        <div class="option-btn" data-value="2"><span class="num">2</span>&lt; Mitad</div>
+                        <div class="option-btn" data-value="3"><span class="num">3</span>~ Mitad</div>
+                        <div class="option-btn" data-value="4"><span class="num">4</span>&gt; Mitad</div>
+                        <div class="option-btn" data-value="5"><span class="num">5</span>Casi siempre</div>
+                    </div>
+                </div>
+                <div class="question-block" data-category="llenado">
+                    <div class="question-text">6. Urgencia <span>Dificultad real para posponer o aguantarse las ganas de orinar.</span></div>
+                    <div class="options-scroller">
+                        <div class="option-btn" data-value="0"><span class="num">0</span>Ninguna</div>
+                        <div class="option-btn" data-value="1"><span class="num">1</span>&lt; 1 de 5</div>
+                        <div class="option-btn" data-value="2"><span class="num">2</span>&lt; Mitad</div>
+                        <div class="option-btn" data-value="3"><span class="num">3</span>~ Mitad</div>
+                        <div class="option-btn" data-value="4"><span class="num">4</span>&gt; Mitad</div>
+                        <div class="option-btn" data-value="5"><span class="num">5</span>Casi siempre</div>
+                    </div>
+                </div>
+                <div class="question-block" data-category="llenado">
+                    <div class="question-text">7. Nicturia <span>Veces que se levanta a orinar por la noche desde que se acuesta.</span></div>
+                    <div class="options-scroller">
+                        <div class="option-btn" data-value="0"><span class="num">0</span>0 veces</div>
+                        <div class="option-btn" data-value="1"><span class="num">1</span>1 vez</div>
+                        <div class="option-btn" data-value="2"><span class="num">2</span>2 veces</div>
+                        <div class="option-btn" data-value="3"><span class="num">3</span>3 veces</div>
+                        <div class="option-btn" data-value="4"><span class="num">4</span>4 veces</div>
+                        <div class="option-btn" data-value="5"><span class="num">5</span>5+ veces</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Calidad de Vida (Indicador Independiente)</div>
+                <div class="question-block" id="qol-block">
+                    <div class="question-text">8. ¿Cómo se sentiría si tuviera que pasar el resto de la vida con sus síntomas tal como están ahora?</div>
+                    <div class="options-scroller qol-scroller">
+                        <div class="option-btn" data-value="0"><span class="num">0</span>Encantado</div>
+                        <div class="option-btn" data-value="1"><span class="num">1</span>Muy Sat.</div>
+                        <div class="option-btn" data-value="2"><span class="num">2</span>Satisfecho</div>
+                        <div class="option-btn" data-value="3"><span class="num">3</span>Neutral</div>
+                        <div class="option-btn" data-value="4"><span class="num">4</span>Insatisf.</div>
+                        <div class="option-btn" data-value="5"><span class="num">5</span>Muy Ins.</div>
+                        <div class="option-btn" data-value="6"><span class="num">6</span>Fatal</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Puntuación Calculada Automáticamente</div>
+                <div class="results-box">
+                    <div class="score-row"><span>Subtotal Vaciado (Máx 20):</span> <span id="val-vaciado">0 pts</span></div>
+                    <div class="score-row"><span>Subtotal Llenado (Máx 15):</span> <span id="val-llenado">0 pts</span></div>
+                    <div class="score-total"><span>PUNTUACIÓN TOTAL IPSS:</span> <span id="val-total">0 / 35</span></div>
+                    
+                    <div style="margin-top: 10px;">
+                        <strong>Severidad (Guías IMSS):</strong> 
+                        <span id="badge-interpretacion" class="interpretation-badge badge-leve">Sintomatología Leve</span>
+                    </div>
+
+                    <div class="specialist-note">
+                        <strong>💡 Nota del Especialista:</strong> Si su puntaje es mayor a 8 puntos a pesar de estar bajo tratamiento médico, esto sugiere que el problema es mecánico (obstructivo) y no meramente funcional. Su vejiga está luchando contra una obstrucción, requiriendo reevaluación.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-diario" class="page">
+            <header>
+                <h1>Diario Miccional Digital</h1>
+                <p>Registro Dinámico de 3 Días</p>
+            </header>
+
+            <div class="day-tabs">
+                <div class="tab-btn active" onclick="switchDay(1)">Día 1</div>
+                <div class="tab-btn" onclick="switchDay(2)">Día 2</div>
+                <div class="tab-btn" onclick="switchDay(3)">Día 3</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Registros del Día <span id="day-number-title">1</span></div>
+                <div id="diary-entries-container">
+                    </div>
+                <button class="add-entry-btn" onclick="addNewEntry()">+ Añadir Registro Miccional / Ingesta</button>
+            </div>
+        </div>
+
+        <div id="page-guias" class="page">
+            <header>
+                <h1>Guía de Referencia y Soporte</h1>
+                <p>Criterios Médicos Oficiales</p>
+            </header>
+            <div class="card">
+                <div class="card-title">Grados de Urgencia Miccional</div>
+                <p class="reference-text"><strong>Grado 0:</strong> No siento deseo repentino de orinar, puedo esperar sin problemas.</p>
+                <p class="reference-text"><strong>Grado 1 (Leve):</strong> Tengo ganas, pero puedo esperar el tiempo necesario sin miedo a mojarme.</p>
+                <p class="reference-text"><strong>Grado 2 (Moderada):</strong> Puedo aguantar un rato corto sin miedo a fugar.</p>
+                <p class="reference-text"><strong>Grado 3 (Severa):</strong> No puedo esperar. Debo ir rápido para evitar un escape.</p>
+                <p class="reference-text"><strong>Grado 4 (Incontinencia):</strong> Se escapa la orina antes de alcanzar el baño.</p>
+            </div>
+            <div class="card">
+                <div class="card-title">Guía Visual de Volúmenes (Estimación)</div>
+                <p class="reference-text">☕ <strong>Taza pequeña:</strong> ~150 ml</p>
+                <p class="reference-text">🥛 <strong>Mug / Taza grande:</strong> ~200 ml</p>
+                <p class="reference-text">🥤 <strong>Lata de refresco:</strong> ~330 ml</p>
+                <p class="reference-text">🍾 <strong>Botella de agua:</strong> ~500 ml</p>
+            </div>
+            <div class="card" style="border-left: 4px solid var(--secondary-color);">
+                <div class="card-title" style="color: var(--secondary-color);">Recomendación Médica</div>
+                <p class="reference-text" style="font-style: italic;">"La próstata no avisa". Estos datos guardados serán correlacionados en consulta con su especialista mediante una uroflujometría para trazar una vigilancia activa o cirugía planeada y segura.</p>
+            </div>
+        </div>
+
+        <nav class="nav-bar">
+            <div class="nav-item active" onclick="switchPage('page-ipss', this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                IPSS Test
+            </div>
+            <div class="nav-item" onclick="switchPage('page-diario', this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Diario Miccional
+            </div>
+            <div class="nav-item" onclick="switchPage('page-guias', this)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                Guías / Info
+            </div>
+        </nav>
+
+    </div>
+
+    <script>
+        // Cambiar entre pestañas principales de la App
+        function switchPage(pageId, element) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            
+            document.getElementById(pageId).classList.add('active');
+            element.classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        // Sistema Interactivo Táctil del IPSS
+        let ipssScores = { vaciado: [0,0,0,0], llenado: [0,0,0] };
+        
+        document.querySelectorAll('.question-block').forEach((block, index) => {
+            if(block.id === 'qol-block') return; // Saltar calidad de vida del score total
+            
+            const category = block.getAttribute('data-category');
+            const questionIndex = (category === 'vaciado') ? index : index - 4;
+
+            block.querySelectorAll('.option-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    block.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    
+                    ipssScores[category][questionIndex] = parseInt(btn.getAttribute('data-value'));
+                    calculateIPSS();
+                });
+            });
+        });
+
+        // Evento separado para Calidad de Vida
+        document.querySelectorAll('#qol-block .option-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('#qol-block .option-btn').forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+            });
+        });
+
+        function calculateIPSS() {
+            let totalVaciado = ipssScores.vaciado.reduce((a, b) => a + b, 0);
+            let totalLlenado = ipssScores.llenado.reduce((a, b) => a + b, 0);
+            let totalScore = totalVaciado + totalLlenado;
+
+            document.getElementById('val-vaciado').innerText = totalVaciado + " pts";
+            document.getElementById('val-llenado').innerText = totalLlenado + " pts";
+            document.getElementById('val-total').innerText = totalScore + " / 35";
+
+            let badge = document.getElementById('badge-interpretacion');
+            if (totalScore <= 7) {
+                badge.innerText = "Sintomatología Leve";
+                badge.className = "interpretation-badge badge-leve";
+            } else if (totalScore <= 19) {
+                badge.innerText = "Sintomatología Moderada";
+                badge.className = "interpretation-badge badge-moderada";
+            } else {
+                badge.innerText = "Sintomatología Grave";
+                badge.className = "interpretation-badge badge-grave";
+            }
+        }
+
+        // Lógica del Diario Miccional por Días
+        let activeDay = 1;
+        let diaryData = { 1: [], 2: [], 3: [] };
+
+        function switchDay(dayNum) {
+            activeDay = dayNum;
+            document.querySelectorAll('.day-tabs .tab-btn').forEach((btn, idx) => {
+                btn.classList.toggle('active', idx + 1 === dayNum);
+            });
+            document.getElementById('day-number-title').innerText = dayNum;
+            renderDiaryEntries();
+        }
+
+        function addNewEntry() {
+            let defaultEntry = {
+                id: Date.now(),
+                hora: "12:00",
+                orina: "",
+                urgencia: "0",
+                escape: "NO",
+                protector: "NO",
+                ingestaTipo: "",
+                ingestaMl: ""
+            };
+            diaryData[activeDay].push(defaultEntry);
+            renderDiaryEntries();
+        }
+
+        function deleteEntry(id) {
+            diaryData[activeDay] = diaryData[activeDay].filter(entry => entry.id !== id);
+            renderDiaryEntries();
+        }
+
+        function updateEntryField(id, field, value) {
+            let entry = diaryData[activeDay].find(e => e.id === id);
+            if(entry) entry[field] = value;
+        }
+
+        function renderDiaryEntries() {
+            const container = document.getElementById('diary-entries-container');
+            container.innerHTML = "";
+            
+            if(diaryData[activeDay].length === 0) {
+                container.innerHTML = `<p style="text-align:center; color:var(--text-muted); font-size:13px; padding:20px;">No hay registros capturados para el Día ${activeDay}</p>`;
+                return;
+            }
+
+            diaryData[activeDay].forEach((entry, idx) => {
+                let div = document.createElement('div');
+                div.className = 'diary-entry';
+                div.innerHTML = `
+                    <div class="diary-entry-header">
+                        <span>Registro #${idx + 1}</span>
+                        <button class="delete-btn" onclick="deleteEntry(${entry.id})">Eliminar</button>
+                    </div>
+                    <div class="diary-grid">
+                        <div class="form-group">
+                            <label>Hora</label>
+                            <input type="time" value="${entry.hora}" onchange="updateEntryField(${entry.id}, 'hora', this.value)">
+                        </div>
+                        <div class="form-group">
+                            <label>Orina (ml)</label>
+                            <input type="number" placeholder="Ej. 200" value="${entry.orina}" onchange="updateEntryField(${entry.id}, 'orina', this.value)">
+                        </div>
+                        <div class="form-group">
+                            <label>Urgencia (0-4)</label>
+                            <input type="number" min="0" max="4" placeholder="0 a 4" value="${entry.urgencia}" onchange="updateEntryField(${entry.id}, 'urgencia', this.value)">
+                        </div>
+                        <div class="form-group">
+                            <label>Escape / Protector</label>
+                            <input type="text" placeholder="Ej. No / No" value="${entry.escape}" onchange="updateEntryField(${entry.id}, 'escape', this.value)">
+                        </div>
+                        <div class="form-group">
+                            <label>Líquido Ingerido (Tipo)</label>
+                            <input type="text" placeholder="Ej. Agua / Café" value="${entry.ingestaTipo}" onchange="updateEntryField(${entry.id}, 'ingestaTipo', this.value)">
+                        </div>
+                        <div class="form-group">
+                            <label>Cantidad (ml)</label>
+                            <input type="number" placeholder="Ej. 250" value="${entry.ingestaMl}" onchange="updateEntryField(${entry.id}, 'ingestaMl', this.value)">
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Inicializar con un registro base en el diario
+        addNewEntry();
+    </script>
+</body>
+</html>
